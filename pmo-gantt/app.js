@@ -415,7 +415,7 @@
     var doneW = L.filter(shown).filter(function (t) { var v = dn(t.actualEnd); return C[t.id].done && v != null && v >= w0 && v <= TODAY; });
     var nextW = L.filter(shown).filter(function (t) { var c = C[t.id]; return !c.done && ((c.fe != null && c.fe >= n0 && c.fe <= n1) || (c.fs != null && c.fs >= n0 && c.fs <= n1)); });
     var restW = L.filter(shown).filter(function (t) { var c = C[t.id]; return !c.done && c.fe != null && c.fe >= TODAY && c.fe <= w1; });
-    var dec = L.filter(shown).filter(function (t) { var c = C[t.id]; return !c.done && c.fe != null && c.fe <= TODAY + 14 && /החלט|ועדת היגוי|בחירת|אישור|חתימ/.test(t.name); }).sort(function (a, b) { return C[a.id].fe - C[b.id].fe; });
+    var dec = L.filter(shown).filter(function (t) { var c = C[t.id]; return !c.done && c.fe != null && c.fe <= TODAY + 7 && /החלט|ועדת היגוי|בחירת|אישור|חתימ/.test(t.name); }).sort(function (a, b) { return C[a.id].fe - C[b.id].fe; });
     function line(t, note) { var st = statusOf(t); return '<div class="li" data-open="' + esc(t.id) + '"><span class="wbs">' + esc(t.id) + '</span><span><div>' + esc(t.name) + '</div><div class="o">' + note + '</div></span><span class="pill ' + st[0] + '">' + st[1] + '</span></div>'; }
     var h = '<div class="exec">';
     // headline
@@ -433,8 +433,8 @@
         '<div class="road-today" style="right:' + pos(TODAY) + '%"><span>היום ' + fm(TODAY) + '</span></div></div></section>';
     }
     // this week / next week
-    /* weekly sections are placed below critical path, delays and decisions */
-    var weekly = '<div class="x-2">' + section("done", "מה בוצע השבוע", rg(w0, TODAY) + ' · ' + doneW.length + ' משימות', doneW) +
+    /* section order on screen is set in CSS (.exec order): this week, next week, decisions, then the rest */
+    var weekly = '<div class="x-2 x-week">' + section("done", "מה בוצע השבוע", rg(w0, TODAY) + ' · ' + doneW.length + ' משימות', doneW) +
       section("next", "מה מתוכנן לשבוע הבא", rg(n0, n1) + ' · ' + nextW.length + ' משימות', nextW,
         restW.length ? '<div class="note" style="margin-top:8px">ועוד ' + restW.length + ' משימות פתוחות עם יעד עד סוף השבוע הנוכחי.</div>' : '') + '</div>';
     // critical path
@@ -450,14 +450,14 @@
       h += '<h3>הצעדים הקריטיים הבאים</h3><div class="list">' + (cs.length ? cs.slice(0, 6).map(function (t) { return line(t, "יעד " + fmy(C[t.id].fe) + (t.owner ? " · " + esc(t.owner) : "")); }).join("") : '<div class="note">כל המשימות בנתיב הקריטי הושלמו.</div>') + '</div>';
     }
     h += '</section>';
-    // delays + decisions
-    h += '<div class="x-2"><section class="card"><h2>משימות בעיכוב <span class="note">(' + late.length + ')</span></h2><div class="list">' +
-      (late.filter(shown).length ? late.filter(shown).slice(0, 6).map(function (t) { var d = TODAY - C[t.id].fe; return line(t, "יעד " + fmy(C[t.id].fe) + " · " + (d === 1 ? "יום איחור אחד" : d + " ימי איחור") + (t.owner ? " · " + esc(t.owner) : "")); }).join("") + (late.length > 6 ? '<button class="btn sm more" data-show="late">לכל המשימות בעיכוב</button>' : '') : '<div class="note">אין משימות בעיכוב.</div>') + '</div></section>' +
-      '<section class="card"><h2>החלטות ואישורים בשבועיים הקרובים <span class="note">(' + dec.length + ')</span></h2><div class="list">' +
-      (dec.length ? dec.slice(0, 6).map(function (t) { return line(t, "יעד " + fmy(C[t.id].fe) + (t.owner ? " · " + esc(t.owner) : "")); }).join("") : '<div class="note">אין החלטות פתוחות בשבועיים הקרובים.</div>') + '</div></section></div>';
+    // decisions + delays
+    h += '<div class="x-2 x-dec">' + '<section class="card"><h2>החלטות ואישורים לשבוע הקרוב <span class="note">(' + dec.length + ')</span></h2><div class="list">' +
+      (dec.length ? dec.slice(0, 6).map(function (t) { return line(t, "יעד " + fmy(C[t.id].fe) + (t.owner ? " · " + esc(t.owner) : "")); }).join("") : '<div class="note">אין החלטות פתוחות בשבוע הקרוב.</div>') + '</div></section>' +
+      '<section class="card"><h2>משימות בעיכוב <span class="note">(' + late.length + ')</span></h2><div class="list">' +
+      (late.filter(shown).length ? late.filter(shown).slice(0, 6).map(function (t) { var d = TODAY - C[t.id].fe; return line(t, "יעד " + fmy(C[t.id].fe) + " · " + (d === 1 ? "יום איחור אחד" : d + " ימי איחור") + (t.owner ? " · " + esc(t.owner) : "")); }).join("") + (late.length > 6 ? '<button class="btn sm more" data-show="late">לכל המשימות בעיכוב</button>' : '') : '<div class="note">אין משימות בעיכוב.</div>') + '</div></section>' + '</div>';
     h += weekly;
     // chapters
-    h += '<section class="card"><h2>התקדמות לפי תחום</h2><div class="x-sec">' + roots.filter(function (t) { return C[t.id].leaves; }).map(function (t) {
+    h += '<section class="card x-chap"><h2>התקדמות לפי תחום</h2><div class="x-sec">' + roots.filter(function (t) { return C[t.id].leaves; }).map(function (t) {
       var c = C[t.id], pc = Math.round(c.pct * 100);
       return '<div class="xs" data-open="' + esc(t.id) + '"><span class="t" title="' + esc(t.name) + '">' + esc(t.name) + '</span><span class="meter"><i style="width:' + pc + '%;' + (c.lateN ? "background:var(--bad)" : "") + '"></i></span><b>' + pc + '%</b></div>';
     }).join("") + '</div></section>';

@@ -459,3 +459,5 @@ select.ie.bulk{width:64px!important;max-width:64px;margin-inline-start:auto}
 @media (max-width:760px){.cr-head{display:none}.cr-row{grid-template-columns:44px minmax(0,1fr) auto}.cr-row .cr-o,.cr-row .dt{display:none}}
 .quietf{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted);cursor:pointer}
 .quietf input{width:15px;height:15px;margin:0}
+/* management view order: this week, next week, decisions (with delays), critical path, road, chapters */
+.exec>.x-head{order:1}.exec>.x-week{order:2}.exec>.x-dec{order:3}.exec>.x-crit{order:4}.exec>.x-road{order:5}.exec>.x-chap{order:6}
