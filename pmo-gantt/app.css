@@ -457,3 +457,5 @@ select.ie.bulk{width:64px!important;max-width:64px;margin-inline-start:auto}
 .cr-g[open] summary::before{transform:rotate(-90deg)}
 .cr-g summary b{color:var(--head);flex:1}
 @media (max-width:760px){.cr-head{display:none}.cr-row{grid-template-columns:44px minmax(0,1fr) auto}.cr-row .cr-o,.cr-row .dt{display:none}}
+.quietf{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted);cursor:pointer}
+.quietf input{width:15px;height:15px;margin:0}

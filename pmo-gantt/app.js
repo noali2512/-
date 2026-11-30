@@ -353,6 +353,8 @@
     h += '</div></div></div>';
     return h;
   }
+  /* tasks marked "quiet" stay in the gantt and in the counts, but are left out of report lists */
+  function shown(t) { return !t.quiet; }
   /* one-page management view: where we stand, this week, next week, critical path, delays, decisions */
   function execView(glDate, glDelta) {
     var L = leaves(), dow = new Date(TODAY * 864e5).getUTCDay(), w0 = TODAY - dow, w1 = w0 + 6, n0 = w0 + 7, n1 = w0 + 13;
@@ -410,10 +412,10 @@
           (items.length > 2 ? '<li class="more">' + (items.length - 2 === 1 ? "ועוד משימה אחת" : "ועוד " + (items.length - 2) + " משימות") + '</li>' : '') + '</ul></div>';
       }).join("") + (rest.length ? '<div class="note">ועוד: ' + rest.map(function (k) { return esc(byId[k] ? byId[k].name : k) + " (" + g[k].length + ")"; }).join(" · ") + '</div>' : '') + '</div>';
     }
-    var doneW = L.filter(function (t) { var v = dn(t.actualEnd); return C[t.id].done && v != null && v >= w0 && v <= TODAY; });
-    var nextW = L.filter(function (t) { var c = C[t.id]; return !c.done && ((c.fe != null && c.fe >= n0 && c.fe <= n1) || (c.fs != null && c.fs >= n0 && c.fs <= n1)); });
-    var restW = L.filter(function (t) { var c = C[t.id]; return !c.done && c.fe != null && c.fe >= TODAY && c.fe <= w1; });
-    var dec = L.filter(function (t) { var c = C[t.id]; return !c.done && c.fe != null && c.fe <= TODAY + 14 && /החלט|ועדת היגוי|בחירת|אישור|חתימ/.test(t.name); }).sort(function (a, b) { return C[a.id].fe - C[b.id].fe; });
+    var doneW = L.filter(shown).filter(function (t) { var v = dn(t.actualEnd); return C[t.id].done && v != null && v >= w0 && v <= TODAY; });
+    var nextW = L.filter(shown).filter(function (t) { var c = C[t.id]; return !c.done && ((c.fe != null && c.fe >= n0 && c.fe <= n1) || (c.fs != null && c.fs >= n0 && c.fs <= n1)); });
+    var restW = L.filter(shown).filter(function (t) { var c = C[t.id]; return !c.done && c.fe != null && c.fe >= TODAY && c.fe <= w1; });
+    var dec = L.filter(shown).filter(function (t) { var c = C[t.id]; return !c.done && c.fe != null && c.fe <= TODAY + 14 && /החלט|ועדת היגוי|בחירת|אישור|חתימ/.test(t.name); }).sort(function (a, b) { return C[a.id].fe - C[b.id].fe; });
     function line(t, note) { var st = statusOf(t); return '<div class="li" data-open="' + esc(t.id) + '"><span class="wbs">' + esc(t.id) + '</span><span><div>' + esc(t.name) + '</div><div class="o">' + note + '</div></span><span class="pill ' + st[0] + '">' + st[1] + '</span></div>'; }
     var h = '<div class="exec">';
     // headline
@@ -439,7 +441,7 @@
     h += '<section class="card x-crit"><h2>הנתיב הקריטי לעלייה לאוויר</h2>';
     if (!crit.length) h += '<div class="note">עדיין לא סומנו משימות בנתיב הקריטי. מסמנים במצב עריכה, בעמודת "קריטי" (עיגול הדגל).</div>';
     else {
-      var cs = critOpen.slice().sort(function (x, y) { return (C[x.id].fe || 0) - (C[y.id].fe || 0); });
+      var cs = critOpen.filter(shown).sort(function (x, y) { return (C[x.id].fe || 0) - (C[y.id].fe || 0); });
       var cnt = { d: 0, o: 0, w: 0, l: 0 };
       crit.forEach(function (t) { var c = C[t.id]; cnt[c.done ? "d" : c.late ? "l" : (c.slip > 0 || t.status === "supplier" || t.status === "noref") ? "w" : "o"]++; });
       var seg = [["d", "הושלמו"], ["o", "במסלול"], ["w", "בסיכון או ממתינות"], ["l", "בעיכוב"]];
@@ -450,7 +452,7 @@
     h += '</section>';
     // delays + decisions
     h += '<div class="x-2"><section class="card"><h2>משימות בעיכוב <span class="note">(' + late.length + ')</span></h2><div class="list">' +
-      (late.length ? late.slice(0, 6).map(function (t) { var d = TODAY - C[t.id].fe; return line(t, "יעד " + fmy(C[t.id].fe) + " · " + (d === 1 ? "יום איחור אחד" : d + " ימי איחור") + (t.owner ? " · " + esc(t.owner) : "")); }).join("") + (late.length > 6 ? '<button class="btn sm more" data-show="late">לכל המשימות בעיכוב</button>' : '') : '<div class="note">אין משימות בעיכוב.</div>') + '</div></section>' +
+      (late.filter(shown).length ? late.filter(shown).slice(0, 6).map(function (t) { var d = TODAY - C[t.id].fe; return line(t, "יעד " + fmy(C[t.id].fe) + " · " + (d === 1 ? "יום איחור אחד" : d + " ימי איחור") + (t.owner ? " · " + esc(t.owner) : "")); }).join("") + (late.length > 6 ? '<button class="btn sm more" data-show="late">לכל המשימות בעיכוב</button>' : '') : '<div class="note">אין משימות בעיכוב.</div>') + '</div></section>' +
       '<section class="card"><h2>החלטות ואישורים בשבועיים הקרובים <span class="note">(' + dec.length + ')</span></h2><div class="list">' +
       (dec.length ? dec.slice(0, 6).map(function (t) { return line(t, "יעד " + fmy(C[t.id].fe) + (t.owner ? " · " + esc(t.owner) : "")); }).join("") : '<div class="note">אין החלטות פתוחות בשבועיים הקרובים.</div>') + '</div></section></div>';
     h += weekly;
@@ -471,8 +473,8 @@
     function kind(t) { var c = C[t.id]; return c.done ? "d" : c.late ? "l" : (c.slip > 0 || t.status === "supplier" || t.status === "noref") ? "w" : "o"; }
     var cnt = { d: 0, o: 0, w: 0, l: 0 }; crit.forEach(function (t) { cnt[kind(t)]++; });
     var seg = [["d", "הושלמו"], ["o", "במסלול"], ["w", "בסיכון או ממתינות"], ["l", "בעיכוב"]];
-    var open = crit.filter(function (t) { return !C[t.id].done; }), risk = open.filter(function (t) { return kind(t) === "l" || kind(t) === "w"; }).sort(byFe);
-    var next = open.filter(function (t) { var c = C[t.id]; return kind(t) === "o" && c.fe != null && c.fe <= TODAY + 14; }).sort(byFe);
+    var open = crit.filter(function (t) { return !C[t.id].done; }), risk = open.filter(shown).filter(function (t) { return kind(t) === "l" || kind(t) === "w"; }).sort(byFe);
+    var next = open.filter(shown).filter(function (t) { var c = C[t.id]; return kind(t) === "o" && c.fe != null && c.fe <= TODAY + 14; }).sort(byFe);
     var last = open.reduce(function (m, t) { var v = C[t.id].fe; return v != null && (m == null || v > m) ? v : m; }, null);
     function more(n) { return n > 10 ? '<div class="note" style="padding:8px 4px 0">' + (n - 10 === 1 ? "ועוד משימה אחת" : "ועוד " + (n - 10) + " משימות") + ' – ברשימה המלאה למטה.</div>' : ''; }
     function row(t) {
@@ -540,6 +542,7 @@
         (t.notes ? '<dt>הערות</dt><dd>' + esc(t.notes) + '</dd>' : '') + '</dl>';
     } else {
       h += fld("name", "שם המשימה", '<input id="e-name" value="' + esc(t.name) + '">');
+      h += '<label class="quietf"><input type="checkbox" id="e-quiet"' + (t.quiet ? " checked" : "") + '> לא להציג ברשימות הדוחות ובמבט הנהלה' + (ch ? ' (כולל כל תתי-המשימות)' : '') + '</label>';
       h += '<label class="critf"><input type="checkbox" id="e-critical"' + (t.critical ? " checked" : "") + '> משימה בנתיב הקריטי לעלייה לאוויר' + (ch ? ' (כולל כל תתי-המשימות)' : '') + '</label>';
       h += fld("owner", "אחראי ביצוע", '<input id="e-owner" list="owners" value="' + esc(t.owner) + '"><datalist id="owners">' + owners().map(function (o) { return '<option value="' + esc(o) + '">'; }).join("") + '</datalist>');
       if (!ch) {
@@ -591,12 +594,12 @@
     function byFe(a, b) { return (C[a.id].fe || 0) - (C[b.id].fe || 0); }
     return {
       P: P, total: L.length, doneAll: L.filter(function (t) { return C[t.id].done; }).length,
-      done: L.filter(function (t) { var v = dn(t.actualEnd); return C[t.id].done && v != null && v >= P.a && v <= P.b; }).sort(function (a, b) { return a.actualEnd < b.actualEnd ? -1 : 1; }),
-      late: L.filter(function (t) { return C[t.id].late; }).sort(byFe),
-      slip: L.filter(function (t) { var c = C[t.id]; return c.slip > 0 && !c.done && !c.late; }).sort(byFe),
-      sup: L.filter(function (t) { return t.status === "supplier" && !C[t.id].done; }).sort(byFe),
-      ref: L.filter(function (t) { return t.status === "noref" && !C[t.id].done; }).sort(byFe),
-      next: L.filter(function (t) { var c = C[t.id]; return !c.done && c.fe != null && c.fe >= P.n0 && c.fe <= P.n1; }).sort(byFe)
+      done: L.filter(shown).filter(function (t) { var v = dn(t.actualEnd); return C[t.id].done && v != null && v >= P.a && v <= P.b; }).sort(function (a, b) { return a.actualEnd < b.actualEnd ? -1 : 1; }),
+      late: L.filter(shown).filter(function (t) { return C[t.id].late; }).sort(byFe),
+      slip: L.filter(shown).filter(function (t) { var c = C[t.id]; return c.slip > 0 && !c.done && !c.late; }).sort(byFe),
+      sup: L.filter(shown).filter(function (t) { return t.status === "supplier" && !C[t.id].done; }).sort(byFe),
+      ref: L.filter(shown).filter(function (t) { return t.status === "noref" && !C[t.id].done; }).sort(byFe),
+      next: L.filter(shown).filter(function (t) { var c = C[t.id]; return !c.done && c.fe != null && c.fe >= P.n0 && c.fe <= P.n1; }).sort(byFe)
     };
   }
   function doneNote(t) { var c = C[t.id], d = c.fe - c.be; return "הושלם " + fm(c.fe) + (c.be == null ? "" : d > 0 ? " · באיחור של " + d + " ימים" : d < 0 ? " · מוקדם ב-" + (-d) + " ימים" : " · בזמן"); }
@@ -745,6 +748,7 @@
       if (o.name !== t.name) out.push("שם משימה " + t.id + " עודכן");
       if ((o.deps || []).map(function (d) { return o2n[d] || d; }).join() !== (t.deps || []).join()) out.push("עודכנו תלויות של " + n);
       if (o.notes !== t.notes) out.push("עודכנו הערות ב-" + n);
+      if (!!o.quiet !== !!t.quiet) out.push((t.quiet ? "הוסתרה מרשימות הדוחות: " : "חזרה לרשימות הדוחות: ") + n);
       if (!!o.critical !== !!t.critical) out.push((t.critical ? "סומנה בנתיב הקריטי: " : "הוסרה מהנתיב הקריטי: ") + n);
     });
     SAVED.tasks.forEach(function (t) { if (!b[t.uid || t.id]) out.push("הוסרה משימה: " + t.id + " " + t.name); });
@@ -837,7 +841,7 @@
   function dDel() { try { localStorage.removeItem(DKEY); } catch (e) {} try { sessionStorage.removeItem(DKEY); } catch (e) {} }
   function draftObj(extra) { var o = { v: 2, at: new Date().toISOString(), base: { savedAt: SAVED.savedAt, tasks: SAVED.tasks, project: SAVED.project }, tasks: DATA.tasks, project: DATA.project }; if (extra) for (var k in extra) o[k] = extra[k]; return o; }
   function stashDraft() { if (DATA.snapshot) return; if (S.dirty) { if (dSet(draftObj())) S.localAt = new Date(); } else { dDel(); S.localAt = null; } }
-  var TF = ["name", "notes", "start", "end", "owner", "status", "forecastEnd", "actualEnd", "critical"], PF = ["title", "client", "subtitle", "goLiveDate", "goLiveTask", "milestones", "exec"];
+  var TF = ["name", "notes", "start", "end", "owner", "status", "forecastEnd", "actualEnd", "critical", "quiet"], PF = ["title", "client", "subtitle", "goLiveDate", "goLiveTask", "milestones", "exec"];
   function countChanges(d) {
     var b = {}, m = {}, n = 0;
     d.base.tasks.forEach(function (t) { b[t.uid] = t; }); d.tasks.forEach(function (t) { m[t.uid] = t; });
@@ -1322,6 +1326,7 @@
     var t = S.sel && byId[S.sel]; if (!t || id.indexOf("e-") !== 0) return;
     var k = id.slice(2), v = e.target.value;
     if (k === "critical") setCrit(t, e.target.checked);
+    else if (k === "quiet") DATA.tasks.forEach(function (x) { if (x.id === t.id || x.id.indexOf(t.id + ".") === 0) { if (e.target.checked) x.quiet = true; else delete x.quiet; } });
     else if (k === "deps") t.deps = v.split(/[,\s;]+/).map(function (x) { return x.trim(); }).filter(function (x) { return x && x !== t.id; });
     else if (k === "status") { t.status = v; if (v === "done") { t.actualEnd = t.actualEnd || TODAY_S; t.forecastEnd = ""; } else t.actualEnd = ""; }
     else if (k === "start" || k === "end" || k === "forecastEnd" || k === "actualEnd") t[k] = v;
